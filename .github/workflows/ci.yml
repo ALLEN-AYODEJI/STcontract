@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 env:
   CARGO_TERM_COLOR: always
@@ -191,6 +189,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Check README references match lib.rs signatures
         run: python3 scripts/check_readme_api.py
 
@@ -198,7 +199,7 @@ jobs:
     name: Property-based tests (accounting fuzzing)
     runs-on: ubuntu-latest
     env:
-      PROPTEST_CASES: 256
+      PROPTEST_CASES: 1024
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -206,4 +207,16 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@v2
       - name: Run property-based accounting tests
-        run: cargo test --workspace proptests
+        run: PROPTEST_CASES=1024 cargo test -p sorobanlard proptests
+
+  fuzz-build:
+    name: Fuzz targets build check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build fuzz crate (compile check only)
+        run: cargo build --manifest-path fuzz/Cargo.toml --target x86_64-unknown-linux-gnu
